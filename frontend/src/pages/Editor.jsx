@@ -1,24 +1,72 @@
 import { useCallback, useState } from "react";
-import { useNodesState } from "@xyflow/react";
+
+import {
+  addEdge,
+  MarkerType,
+  useNodesState,
+  useEdgesState,
+} from "@xyflow/react";
 
 import TopToolbar from "../components/toolbar/TopToolbar";
 import BottomToolbar from "../components/toolbar/BottomToolbar";
 import DrawingCanvas from "../components/canvas/DrawingCanvas";
 import PropertiesPanel from "../components/panels/PropertiesPanel";
 
+function getInitialTheme() {
+  try {
+    const savedTheme = localStorage.getItem("flow-pen-theme");
+    return savedTheme === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
 function Editor() {
   const [mode, setMode] = useState("clean");
+  const [theme, setTheme] = useState(getInitialTheme);
   const [activeTool, setActiveTool] = useState("select");
 
-  // Shared node state
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
-  // Currently selected object
   const [selectedNodeId, setSelectedNodeId] = useState(null);
 
   const selectedNode = nodes.find((node) => node.id === selectedNodeId) || null;
 
-  // Update properties of the selected object
+  const handleThemeChange = useCallback((nextTheme) => {
+    setTheme(nextTheme);
+
+    try {
+      localStorage.setItem("flow-pen-theme", nextTheme);
+    } catch {
+      // The theme still works if browser storage is unavailable.
+    }
+  }, []);
+
+  const onConnect = useCallback(
+    (connection) => {
+      setEdges((currentEdges) =>
+        addEdge(
+          {
+            ...connection,
+            type: "smoothstep",
+            animated: false,
+            style: {
+              stroke: mode === "sketch" ? "#334155" : "#a78bfa",
+              strokeWidth: 2,
+            },
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: mode === "sketch" ? "#334155" : "#a78bfa",
+            },
+          },
+          currentEdges,
+        ),
+      );
+    },
+    [setEdges, mode],
+  );
+
   const updateSelectedNode = useCallback(
     (updates) => {
       if (!selectedNodeId) return;
@@ -40,7 +88,6 @@ function Editor() {
     [selectedNodeId, setNodes],
   );
 
-  // Delete selected object
   const deleteSelectedNode = useCallback(() => {
     if (!selectedNodeId) return;
 
@@ -48,34 +95,62 @@ function Editor() {
       currentNodes.filter((node) => node.id !== selectedNodeId),
     );
 
+    setEdges((currentEdges) =>
+      currentEdges.filter(
+        (edge) =>
+          edge.source !== selectedNodeId && edge.target !== selectedNodeId,
+      ),
+    );
+
     setSelectedNodeId(null);
-  }, [selectedNodeId, setNodes]);
+  }, [selectedNodeId, setNodes, setEdges]);
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden">
-      <TopToolbar mode={mode} setMode={setMode} />
+    <div
+      className={`flex h-screen w-full flex-col overflow-hidden ${
+        theme === "light"
+          ? "bg-slate-100 text-slate-900"
+          : "bg-[#080d1d] text-white"
+      }`}
+    >
+      <TopToolbar
+        mode={mode}
+        setMode={setMode}
+        theme={theme}
+        setTheme={handleThemeChange}
+      />
 
-      <div className="flex flex-1 min-h-0">
+      <div className="flex min-h-0 flex-1">
         <DrawingCanvas
           mode={mode}
+          theme={theme}
           activeTool={activeTool}
           setActiveTool={setActiveTool}
           nodes={nodes}
           setNodes={setNodes}
           onNodesChange={onNodesChange}
-          onSelectionChange={(event) => {
-            setSelectedNodeId(event.nodes[0]?.id || null);
+          edges={edges}
+          setEdges={setEdges}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onSelectionChange={({ nodes }) => {
+            setSelectedNodeId(nodes[0]?.id || null);
           }}
         />
 
         <PropertiesPanel
+          theme={theme}
           selectedNode={selectedNode}
           updateSelectedNode={updateSelectedNode}
           deleteSelectedNode={deleteSelectedNode}
         />
       </div>
 
-      <BottomToolbar activeTool={activeTool} setActiveTool={setActiveTool} />
+      <BottomToolbar
+        theme={theme}
+        activeTool={activeTool}
+        setActiveTool={setActiveTool}
+      />
     </div>
   );
 }

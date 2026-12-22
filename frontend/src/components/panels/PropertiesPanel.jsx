@@ -35,40 +35,55 @@ const TEXT_COLORS = [
 ];
 
 function PropertiesPanel({
+  theme,
   selectedNode,
   updateSelectedNode,
   deleteSelectedNode,
 }) {
   const data = selectedNode?.data;
-
   const isShape = selectedNode?.type === "shape";
   const isText = selectedNode?.type === "text";
+  const isLight = theme === "light";
+
+  const panelClass = isLight
+    ? "border-slate-200 bg-white text-slate-900"
+    : "border-slate-800 bg-slate-950 text-white";
+
+  const headingClass = isLight ? "text-slate-500" : "text-slate-400";
+  const mutedClass = isLight ? "text-slate-500" : "text-slate-500";
+
+  const dividerClass = isLight ? "border-slate-200" : "border-slate-800";
+
+  const selectClass = isLight
+    ? "border-slate-300 bg-white text-slate-900"
+    : "border-slate-700 bg-slate-900 text-white";
 
   return (
-    <aside className="w-64 shrink-0 overflow-y-auto border-l border-slate-800 bg-slate-950 p-5 text-white">
+    <aside
+      className={`z-10 w-64 shrink-0 overflow-y-auto border-l p-5 ${panelClass}`}
+    >
       <h2 className="text-sm font-semibold">Properties</h2>
 
-      <p className="mt-2 text-xs text-slate-500">
+      <p className={`mt-2 text-xs ${mutedClass}`}>
         {selectedNode
           ? "Customize the selected object."
           : "Select an object to customize its appearance."}
       </p>
 
       {!selectedNode && (
-        <div className="mt-8 border-t border-slate-800 pt-5">
-          <h3 className="text-xs font-medium text-slate-400">INFORMATION</h3>
-          <p className="mt-3 text-xs text-slate-500">No object selected</p>
+        <div className={`mt-8 border-t pt-5 ${dividerClass}`}>
+          <h3 className={`text-xs font-medium ${headingClass}`}>INFORMATION</h3>
+
+          <p className={`mt-3 text-xs ${mutedClass}`}>No object selected</p>
         </div>
       )}
 
-      {/* SHAPE PROPERTIES */}
       {isShape && data && (
-        <div className="mt-8 border-t border-slate-800 pt-5">
-          <h3 className="text-xs font-medium text-slate-400">APPEARANCE</h3>
+        <div className={`mt-8 border-t pt-5 ${dividerClass}`}>
+          <h3 className={`text-xs font-medium ${headingClass}`}>APPEARANCE</h3>
 
-          {/* Fill color */}
           <div className="mt-5">
-            <label className="text-xs text-slate-400">Fill color</label>
+            <label className={`text-xs ${headingClass}`}>Fill color</label>
 
             <div className="mt-3 flex flex-wrap gap-2">
               {FILL_COLORS.map((color) => (
@@ -80,7 +95,9 @@ function PropertiesPanel({
                   className={`h-7 w-7 rounded-md border-2 ${
                     data.fillColor === color
                       ? "border-violet-400 ring-2 ring-violet-500"
-                      : "border-slate-600"
+                      : isLight
+                        ? "border-slate-300"
+                        : "border-slate-600"
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -88,9 +105,8 @@ function PropertiesPanel({
             </div>
           </div>
 
-          {/* Border color */}
           <div className="mt-6">
-            <label className="text-xs text-slate-400">Border color</label>
+            <label className={`text-xs ${headingClass}`}>Border color</label>
 
             <div className="mt-3 flex flex-wrap gap-2">
               {STROKE_COLORS.map((color) => (
@@ -102,7 +118,9 @@ function PropertiesPanel({
                   className={`h-7 w-7 rounded-md border-2 ${
                     data.strokeColor === color
                       ? "border-violet-400 ring-2 ring-violet-500"
-                      : "border-slate-600"
+                      : isLight
+                        ? "border-slate-300"
+                        : "border-slate-600"
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -110,12 +128,13 @@ function PropertiesPanel({
             </div>
           </div>
 
-          {/* Border thickness */}
           <div className="mt-6">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-slate-400">Border thickness</label>
+              <label className={`text-xs ${headingClass}`}>
+                Border thickness
+              </label>
 
-              <span className="text-xs text-slate-300">
+              <span className={`text-xs ${headingClass}`}>
                 {data.strokeWidth ?? 2}px
               </span>
             </div>
@@ -137,17 +156,15 @@ function PropertiesPanel({
         </div>
       )}
 
-      {/* TEXT PROPERTIES */}
       {isText && data && (
-        <div className="mt-8 border-t border-slate-800 pt-5">
-          <h3 className="text-xs font-medium text-slate-400">TYPOGRAPHY</h3>
+        <div className={`mt-8 border-t pt-5 ${dividerClass}`}>
+          <h3 className={`text-xs font-medium ${headingClass}`}>TYPOGRAPHY</h3>
 
-          {/* Font size */}
           <div className="mt-5">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-slate-400">Font size</label>
+              <label className={`text-xs ${headingClass}`}>Font size</label>
 
-              <span className="text-xs text-slate-300">
+              <span className={`text-xs ${headingClass}`}>
                 {data.fontSize ?? 16}px
               </span>
             </div>
@@ -167,9 +184,8 @@ function PropertiesPanel({
             />
           </div>
 
-          {/* Font weight */}
           <div className="mt-6">
-            <label className="text-xs text-slate-400">Font weight</label>
+            <label className={`text-xs ${headingClass}`}>Font weight</label>
 
             <select
               value={data.fontWeight || "400"}
@@ -178,7 +194,7 @@ function PropertiesPanel({
                   fontWeight: event.target.value,
                 })
               }
-              className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-violet-500"
+              className={`mt-2 w-full rounded-lg border px-3 py-2 text-xs outline-none focus:border-violet-500 ${selectClass}`}
             >
               <option value="400">Regular</option>
               <option value="500">Medium</option>
@@ -187,9 +203,8 @@ function PropertiesPanel({
             </select>
           </div>
 
-          {/* Font family */}
           <div className="mt-6">
-            <label className="text-xs text-slate-400">Font family</label>
+            <label className={`text-xs ${headingClass}`}>Font family</label>
 
             <select
               value={data.fontFamily || "Arial"}
@@ -198,7 +213,7 @@ function PropertiesPanel({
                   fontFamily: event.target.value,
                 })
               }
-              className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-violet-500"
+              className={`mt-2 w-full rounded-lg border px-3 py-2 text-xs outline-none focus:border-violet-500 ${selectClass}`}
             >
               <option value="Arial">Arial</option>
               <option value="Verdana">Verdana</option>
@@ -209,9 +224,8 @@ function PropertiesPanel({
             </select>
           </div>
 
-          {/* Text color */}
           <div className="mt-6">
-            <label className="text-xs text-slate-400">Text color</label>
+            <label className={`text-xs ${headingClass}`}>Text color</label>
 
             <div className="mt-3 flex flex-wrap gap-2">
               {TEXT_COLORS.map((color) => (
@@ -223,7 +237,9 @@ function PropertiesPanel({
                   className={`h-7 w-7 rounded-md border-2 ${
                     data.textColor === color
                       ? "border-violet-400 ring-2 ring-violet-500"
-                      : "border-slate-600"
+                      : isLight
+                        ? "border-slate-300"
+                        : "border-slate-600"
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -238,13 +254,14 @@ function PropertiesPanel({
                   textColor: event.target.value,
                 })
               }
-              className="mt-3 h-9 w-full cursor-pointer rounded border border-slate-700 bg-slate-900"
+              className={`mt-3 h-9 w-full cursor-pointer rounded border ${
+                isLight ? "border-slate-300" : "border-slate-700"
+              }`}
             />
           </div>
 
-          {/* Text alignment */}
           <div className="mt-6">
-            <label className="text-xs text-slate-400">Alignment</label>
+            <label className={`text-xs ${headingClass}`}>Alignment</label>
 
             <div className="mt-3 flex gap-2">
               {[
@@ -259,8 +276,10 @@ function PropertiesPanel({
                   onClick={() => updateSelectedNode({ textAlign: value })}
                   className={`flex flex-1 items-center justify-center rounded-lg border py-2 ${
                     (data.textAlign || "left") === value
-                      ? "border-violet-500 bg-violet-500/20 text-violet-300"
-                      : "border-slate-700 text-slate-400 hover:bg-slate-800"
+                      ? "border-violet-500 bg-violet-500/20 text-violet-500"
+                      : isLight
+                        ? "border-slate-300 text-slate-500 hover:bg-slate-100"
+                        : "border-slate-700 text-slate-400 hover:bg-slate-800"
                   }`}
                 >
                   <Icon size={16} />
@@ -269,12 +288,11 @@ function PropertiesPanel({
             </div>
           </div>
 
-          {/* Text opacity */}
           <div className="mt-6">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-slate-400">Opacity</label>
+              <label className={`text-xs ${headingClass}`}>Opacity</label>
 
-              <span className="text-xs text-slate-300">
+              <span className={`text-xs ${headingClass}`}>
                 {Math.round((data.opacity ?? 1) * 100)}%
               </span>
             </div>
@@ -296,13 +314,12 @@ function PropertiesPanel({
         </div>
       )}
 
-      {/* DELETE OBJECT */}
       {selectedNode && (
-        <div className="mt-8 border-t border-slate-800 pt-5">
+        <div className={`mt-8 border-t pt-5 ${dividerClass}`}>
           <button
             type="button"
             onClick={deleteSelectedNode}
-            className="w-full rounded-lg border border-red-900/60 bg-red-950/40 px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-900/40"
+            className="w-full rounded-lg border border-red-900/60 bg-red-950/10 px-3 py-2 text-xs font-medium text-red-500 transition hover:bg-red-500/10"
           >
             Delete object
           </button>
