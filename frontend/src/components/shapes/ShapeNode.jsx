@@ -1,5 +1,6 @@
 function ShapeNode({ data, selected }) {
   const isSketch = data.mode === "sketch";
+  const isDiamond = data.shape === "diamond";
 
   const shapeStyles = {
     rectangle: "rounded-sm",
@@ -8,30 +9,37 @@ function ShapeNode({ data, selected }) {
     diamond: "",
   };
 
-  const isDiamond = data.shape === "diamond";
+  const fillColor = data.fillColor || (isSketch ? "#fef3c7" : "#1e293b");
+
+  const strokeColor = data.strokeColor || (isSketch ? "#334155" : "#a78bfa");
+
+  const strokeWidth = data.strokeWidth ?? 2;
 
   return (
     <div
       className={`w-full h-full flex items-center justify-center ${
-        isSketch
-          ? "bg-amber-100 border-2 border-slate-700"
-          : "bg-slate-800 border-2 border-violet-400"
-      } ${shapeStyles[data.shape] || ""} ${
-        isDiamond ? "rotate-45 scale-75" : ""
-      } ${
+        shapeStyles[data.shape] || ""
+      } ${isDiamond ? "rotate-45 scale-75" : ""} ${
         selected
           ? "ring-2 ring-violet-500 ring-offset-2 ring-offset-transparent"
           : ""
       }`}
       style={{
-        borderStyle: isSketch ? "dashed" : "solid",
+        backgroundColor: fillColor,
+        border: `${strokeWidth}px ${
+          isSketch ? "dashed" : "solid"
+        } ${strokeColor}`,
+        boxSizing: "border-box",
+        width: "100%",
+        height: "100%",
       }}
     >
       {data.label && (
         <span
-          className={`text-sm ${
-            isSketch ? "text-slate-900" : "text-white"
-          } ${isDiamond ? "-rotate-45" : ""}`}
+          className={`text-sm ${isDiamond ? "-rotate-45" : ""}`}
+          style={{
+            color: data.textColor || (isSketch ? "#0f172a" : "#ffffff"),
+          }}
         >
           {data.label}
         </span>
