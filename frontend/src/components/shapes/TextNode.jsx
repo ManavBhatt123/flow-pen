@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useReactFlow, NodeResizer } from "@xyflow/react";
+import { useReactFlow } from "@xyflow/react";
+import { NodeResizer } from "@xyflow/react";
 
 function TextNode({ id, data, selected }) {
   const { updateNodeData } = useReactFlow();
@@ -22,6 +23,15 @@ function TextNode({ id, data, selected }) {
     setIsEditing(false);
   };
 
+  const textStyles = {
+    color: data.textColor || "#ffffff",
+    fontSize: `${data.fontSize || 16}px`,
+    fontWeight: data.fontWeight || "400",
+    fontFamily: data.fontFamily || "Arial",
+    opacity: data.opacity ?? 1,
+    textAlign: data.textAlign || "left",
+  };
+
   return (
     <div
       className="relative w-full h-full"
@@ -30,11 +40,9 @@ function TextNode({ id, data, selected }) {
         startEditing();
       }}
       style={{
+        ...textStyles,
         width: "100%",
         height: "100%",
-        color: data.textColor || "#ffffff",
-        fontSize: `${data.fontSize || 16}px`,
-        fontWeight: data.fontWeight || "400",
         background: "transparent",
         boxSizing: "border-box",
       }}
@@ -48,8 +56,8 @@ function TextNode({ id, data, selected }) {
 
       {isEditing ? (
         <textarea
-          spellCheck={false}
           autoFocus
+          spellCheck={false}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onBlur={saveText}
@@ -73,6 +81,7 @@ function TextNode({ id, data, selected }) {
             margin: 0,
             font: "inherit",
             color: "inherit",
+            textAlign: "inherit",
             lineHeight: 1.4,
             whiteSpace: "pre-wrap",
             overflowWrap: "break-word",
