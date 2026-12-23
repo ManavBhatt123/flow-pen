@@ -13,6 +13,22 @@ import PropertiesPanel from "../components/panels/PropertiesPanel";
 
 const HISTORY_LIMIT = 100;
 const HISTORY_DELAY = 250;
+const CANVAS_STORAGE_KEY = "flow-pen-canvas-v1";
+
+function getInitialCanvas() {
+  try {
+    const savedCanvas = localStorage.getItem(CANVAS_STORAGE_KEY);
+    if (!savedCanvas) return { nodes: [], edges: [] };
+
+    const parsedCanvas = JSON.parse(savedCanvas);
+    return {
+      nodes: Array.isArray(parsedCanvas.nodes) ? parsedCanvas.nodes : [],
+      edges: Array.isArray(parsedCanvas.edges) ? parsedCanvas.edges : [],
+    };
+  } catch {
+    return { nodes: [], edges: [] };
+  }
+}
 
 function getInitialTheme() {
   try {
@@ -56,13 +72,28 @@ function Editor() {
   const [mode, setMode] = useState("clean");
   const [theme, setTheme] = useState(getInitialTheme);
   const [activeTool, setActiveTool] = useState("select");
+  const [penColor, setPenColor] = useState("#a78bfa");
+  const [initialCanvas] = useState(getInitialCanvas);
+  const [saveStatus, setSaveStatus] = useState("Saved");
+  const latestCanvasRef = useRef(initialCanvas);
 
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialCanvas.nodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(initialCanvas.edges);
 
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [selectedNodeIds, setSelectedNodeIds] = useState([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState(null);
+
+  // Receives the export function from DrawingCanvas.
+  const exportCanvasRef = useRef(null);
+
+  const handleExportReady = useCallback((exportFunction) => {
+    exportCanvasRef.current = exportFunction;
+  }, []);
+
+  const handleExport = useCallback((transparent) => {
+    exportCanvasRef.current?.(transparent);
+  }, []);
 
   // Copy and paste clipboard
   const clipboardRef = useRef({
@@ -89,6 +120,73 @@ function Editor() {
   const selectedNode = nodes.find((node) => node.id === selectedNodeId) || null;
 
   const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId) || null;
+
+  // Keep the latest canvas available for a final synchronous save on page exit.
+  // Updating the ref in an effect avoids writing to refs during render.
+  useEffect(() => {
+    latestCanvasRef.current = { nodes, edges };
+  }, [nodes, edges]);
+
+  // Automatically save the editable canvas locally after changes settle.
+  useEffect(() => {
+    const statusTimeoutId = window.setTimeout(() => {
+      setSaveStatus("Saving…");
+    }, 0);
+
+    const timeoutId = window.setTimeout(() => {
+      try {
+        const cleanNodes = nodes.map((node) => ({
+          ...node,
+          selected: false,
+          dragging: false,
+        }));
+        const cleanEdges = edges.map((edge) => ({
+          ...edge,
+          selected: false,
+        }));
+
+        localStorage.setItem(
+          CANVAS_STORAGE_KEY,
+          JSON.stringify({ nodes: cleanNodes, edges: cleanEdges }),
+        );
+        setSaveStatus("Saved");
+      } catch (error) {
+        console.error("Flow Pen autosave failed:", error);
+        setSaveStatus("Save failed");
+      }
+    }, 400);
+
+    return () => {
+      window.clearTimeout(statusTimeoutId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [nodes, edges]);
+
+  // Save immediately if the tab is closed or refreshed before the debounce finishes.
+  useEffect(() => {
+    const saveBeforeExit = () => {
+      try {
+        const { nodes: currentNodes, edges: currentEdges } =
+          latestCanvasRef.current;
+        localStorage.setItem(
+          CANVAS_STORAGE_KEY,
+          JSON.stringify({
+            nodes: currentNodes.map((node) => ({
+              ...node,
+              selected: false,
+              dragging: false,
+            })),
+            edges: currentEdges.map((edge) => ({ ...edge, selected: false })),
+          }),
+        );
+      } catch (error) {
+        console.error("Flow Pen final save failed:", error);
+      }
+    };
+
+    window.addEventListener("pagehide", saveBeforeExit);
+    return () => window.removeEventListener("pagehide", saveBeforeExit);
+  }, []);
 
   // Add a completed snapshot to history.
   const commitSnapshot = useCallback((snapshot) => {
@@ -308,9 +406,6 @@ function Editor() {
   // Keyboard shortcuts.
   useEffect(() => {
     const handleKeyDown = (event) => {
-      const isModifierPressed = event.ctrlKey || event.metaKey;
-      if (!isModifierPressed) return;
-
       const target = event.target;
 
       const isEditing =
@@ -321,6 +416,37 @@ function Editor() {
       if (isEditing) return;
 
       const key = event.key.toLowerCase();
+      const isModifierPressed = event.ctrlKey || event.metaKey;
+
+      // Single-key tool shortcuts. Ignore combinations so browser and
+      // existing application shortcuts (Ctrl/Cmd + C, V, D, Z, Y) keep working.
+      if (!isModifierPressed && !event.altKey) {
+        const toolShortcuts = {
+          v: "select",
+          h: "hand",
+          p: "pen",
+          e: "eraser",
+          r: "rectangle",
+          o: "circle",
+          d: "diamond",
+          t: "text",
+        };
+
+        if (key === "escape") {
+          event.preventDefault();
+          setActiveTool("select");
+          return;
+        }
+
+        const nextTool = toolShortcuts[key];
+        if (nextTool) {
+          event.preventDefault();
+          setActiveTool(nextTool);
+          return;
+        }
+      }
+
+      if (!isModifierPressed) return;
 
       if (key === "z") {
         event.preventDefault();
@@ -341,8 +467,8 @@ function Editor() {
       }
 
       if (key === "v") {
-        event.preventDefault();
-        pasteCopied();
+        // Let the canvas receive image clipboard paste. The paste listener below
+        // handles the internal node clipboard when no image is present.
         return;
       }
 
@@ -352,12 +478,25 @@ function Editor() {
       }
     };
 
+    const handleWindowPaste = (event) => {
+      const hasImage = Array.from(event.clipboardData?.items || []).some(
+        (item) => item.kind === "file" && item.type.startsWith("image/"),
+      );
+      if (hasImage) return;
+      if (clipboardRef.current.nodes.length > 0) {
+        event.preventDefault();
+        pasteCopied();
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("paste", handleWindowPaste);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("paste", handleWindowPaste);
     };
-  }, [undo, redo, copySelected, pasteCopied, duplicateSelected]);
+  }, [undo, redo, copySelected, pasteCopied, duplicateSelected, setActiveTool]);
 
   const handleThemeChange = useCallback((nextTheme) => {
     setTheme(nextTheme);
@@ -542,6 +681,8 @@ function Editor() {
         onRedo={redo}
         canUndo={canUndo}
         canRedo={canRedo}
+        onExport={handleExport}
+        saveStatus={saveStatus}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -550,6 +691,7 @@ function Editor() {
           theme={theme}
           activeTool={activeTool}
           setActiveTool={setActiveTool}
+          penColor={penColor}
           nodes={nodes}
           setNodes={setNodes}
           onNodesChange={onNodesChange}
@@ -558,6 +700,7 @@ function Editor() {
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onSelectionChange={handleSelectionChange}
+          onExportReady={handleExportReady}
         />
 
         <PropertiesPanel
@@ -575,6 +718,8 @@ function Editor() {
         theme={theme}
         activeTool={activeTool}
         setActiveTool={setActiveTool}
+        penColor={penColor}
+        setPenColor={setPenColor}
       />
     </div>
   );

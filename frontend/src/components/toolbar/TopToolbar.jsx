@@ -1,12 +1,17 @@
+import { useEffect, useState } from "react";
+
 import {
   ArrowLeft,
   Undo2,
   Redo2,
   Download,
-  Cloud,
-  Settings,
   Sun,
   Moon,
+  Image,
+  Layers,
+  CheckCircle2,
+  AlertCircle,
+  LoaderCircle,
 } from "lucide-react";
 
 function TopToolbar({
@@ -18,12 +23,46 @@ function TopToolbar({
   onRedo,
   canUndo,
   canRedo,
+  onExport,
+  saveStatus = "Saved",
 }) {
   const isLight = theme === "light";
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [showSavedStatus, setShowSavedStatus] = useState(
+    saveStatus === "Saved",
+  );
+
+  useEffect(() => {
+    if (saveStatus === "Saved") {
+      const showTimeoutId = window.setTimeout(
+        () => setShowSavedStatus(true),
+        0,
+      );
+      const hideTimeoutId = window.setTimeout(
+        () => setShowSavedStatus(false),
+        2500,
+      );
+
+      return () => {
+        window.clearTimeout(showTimeoutId);
+        window.clearTimeout(hideTimeoutId);
+      };
+    }
+
+    const hideTimeoutId = window.setTimeout(() => setShowSavedStatus(false), 0);
+    return () => window.clearTimeout(hideTimeoutId);
+  }, [saveStatus]);
+
+  const shouldShowSaveStatus = saveStatus !== "Saved" || showSavedStatus;
 
   const buttonClass = isLight
     ? "text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30"
     : "text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-30";
+
+  const handleExport = (transparent) => {
+    setExportMenuOpen(false);
+    onExport?.(transparent);
+  };
 
   return (
     <header
@@ -45,12 +84,35 @@ function TopToolbar({
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="flex items-center gap-1 text-xs text-slate-500">
-          <Cloud size={14} />
-          Not saved
-        </span>
+        {shouldShowSaveStatus && (
+          <span
+            className={`flex items-center gap-1.5 text-xs ${
+              saveStatus === "Save failed"
+                ? "text-red-400"
+                : saveStatus === "Saving…"
+                  ? isLight
+                    ? "text-slate-500"
+                    : "text-slate-400"
+                  : "text-emerald-500"
+            }`}
+            role="status"
+            aria-live="polite"
+          >
+            {saveStatus === "Saving…" ? (
+              <LoaderCircle size={14} className="animate-spin" />
+            ) : saveStatus === "Save failed" ? (
+              <AlertCircle size={14} />
+            ) : (
+              <CheckCircle2 size={14} />
+            )}
+            {saveStatus === "Saving…"
+              ? "Saving…"
+              : saveStatus === "Save failed"
+                ? "Save failed"
+                : "All changes saved"}
+          </span>
+        )}
 
-        {/* Undo */}
         <button
           type="button"
           title="Undo (Ctrl + Z)"
@@ -61,7 +123,6 @@ function TopToolbar({
           <Undo2 size={18} />
         </button>
 
-        {/* Redo */}
         <button
           type="button"
           title="Redo (Ctrl + Shift + Z)"
@@ -72,7 +133,6 @@ function TopToolbar({
           <Redo2 size={18} />
         </button>
 
-        {/* Drawing mode */}
         <div
           className={`flex rounded-lg p-1 ${
             isLight ? "bg-slate-100" : "bg-slate-900"
@@ -107,7 +167,6 @@ function TopToolbar({
           </button>
         </div>
 
-        {/* Theme */}
         <button
           type="button"
           onClick={() => setTheme(isLight ? "dark" : "light")}
@@ -117,23 +176,54 @@ function TopToolbar({
           {isLight ? <Moon size={19} /> : <Sun size={19} />}
         </button>
 
-        {/* Export */}
-        <button
-          type="button"
-          title="Export"
-          className={`rounded-lg p-2 ${buttonClass}`}
-        >
-          <Download size={18} />
-        </button>
+        {/* Export menu */}
+        <div className="relative">
+          <button
+            type="button"
+            title="Export canvas"
+            aria-expanded={exportMenuOpen}
+            onClick={() => setExportMenuOpen((open) => !open)}
+            className={`rounded-lg p-2 ${buttonClass}`}
+          >
+            <Download size={18} />
+          </button>
 
-        {/* Settings */}
-        <button
-          type="button"
-          title="Settings"
-          className={`rounded-lg p-2 ${buttonClass}`}
-        >
-          <Settings size={18} />
-        </button>
+          {exportMenuOpen && (
+            <div
+              className={`absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border p-1 shadow-xl ${
+                isLight
+                  ? "border-slate-200 bg-white"
+                  : "border-slate-700 bg-[#151a2b]"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => handleExport(false)}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${
+                  isLight
+                    ? "text-slate-700 hover:bg-slate-100"
+                    : "text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                <Image size={17} />
+                <span>Export PNG</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleExport(true)}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${
+                  isLight
+                    ? "text-slate-700 hover:bg-slate-100"
+                    : "text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                <Layers size={17} />
+                <span>Transparent PNG</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
