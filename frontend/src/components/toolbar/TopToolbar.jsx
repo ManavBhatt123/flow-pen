@@ -9,8 +9,21 @@ import {
   Moon,
 } from "lucide-react";
 
-function TopToolbar({ mode, setMode, theme, setTheme }) {
+function TopToolbar({
+  mode,
+  setMode,
+  theme,
+  setTheme,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+}) {
   const isLight = theme === "light";
+
+  const buttonClass = isLight
+    ? "text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30"
+    : "text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-30";
 
   return (
     <header
@@ -21,64 +34,45 @@ function TopToolbar({ mode, setMode, theme, setTheme }) {
       }`}
     >
       <div className="flex items-center gap-4">
-        <button
-          type="button"
-          title="Back"
-          className={`${
-            isLight
-              ? "text-slate-500 hover:text-slate-900"
-              : "text-slate-400 hover:text-white"
-          }`}
-        >
+        <button type="button" title="Back" className={buttonClass}>
           <ArrowLeft size={20} />
         </button>
 
         <div>
           <h1 className="text-lg font-bold tracking-tight">Flow Pen</h1>
-          <p
-            className={
-              isLight ? "text-xs text-slate-500" : "text-xs text-slate-500"
-            }
-          >
-            Untitled Board
-          </p>
+          <p className="text-xs text-slate-500">Untitled Board</p>
         </div>
       </div>
 
       <div className="flex items-center gap-3">
-        <span
-          className={`flex items-center gap-1 text-xs ${
-            isLight ? "text-slate-500" : "text-slate-500"
-          }`}
-        >
+        <span className="flex items-center gap-1 text-xs text-slate-500">
           <Cloud size={14} />
           Not saved
         </span>
 
+        {/* Undo */}
         <button
           type="button"
-          title="Undo"
-          className={`rounded-lg p-2 ${
-            isLight
-              ? "text-slate-600 hover:bg-slate-100"
-              : "text-slate-300 hover:bg-slate-800"
-          }`}
+          title="Undo (Ctrl + Z)"
+          onClick={onUndo}
+          disabled={!canUndo}
+          className={`rounded-lg p-2 transition ${buttonClass}`}
         >
           <Undo2 size={18} />
         </button>
 
+        {/* Redo */}
         <button
           type="button"
-          title="Redo"
-          className={`rounded-lg p-2 ${
-            isLight
-              ? "text-slate-600 hover:bg-slate-100"
-              : "text-slate-300 hover:bg-slate-800"
-          }`}
+          title="Redo (Ctrl + Shift + Z)"
+          onClick={onRedo}
+          disabled={!canRedo}
+          className={`rounded-lg p-2 transition ${buttonClass}`}
         >
           <Redo2 size={18} />
         </button>
 
+        {/* Drawing mode */}
         <div
           className={`flex rounded-lg p-1 ${
             isLight ? "bg-slate-100" : "bg-slate-900"
@@ -113,39 +107,30 @@ function TopToolbar({ mode, setMode, theme, setTheme }) {
           </button>
         </div>
 
+        {/* Theme */}
         <button
           type="button"
           onClick={() => setTheme(isLight ? "dark" : "light")}
           title={isLight ? "Switch to dark mode" : "Switch to light mode"}
-          className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-            isLight
-              ? "text-slate-600 hover:bg-slate-100"
-              : "text-slate-300 hover:bg-slate-800"
-          }`}
+          className={`flex h-9 w-9 items-center justify-center rounded-lg ${buttonClass}`}
         >
           {isLight ? <Moon size={19} /> : <Sun size={19} />}
         </button>
 
+        {/* Export */}
         <button
           type="button"
           title="Export"
-          className={`rounded-lg p-2 ${
-            isLight
-              ? "text-slate-600 hover:bg-slate-100"
-              : "text-slate-300 hover:bg-slate-800"
-          }`}
+          className={`rounded-lg p-2 ${buttonClass}`}
         >
           <Download size={18} />
         </button>
 
+        {/* Settings */}
         <button
           type="button"
           title="Settings"
-          className={`rounded-lg p-2 ${
-            isLight
-              ? "text-slate-600 hover:bg-slate-100"
-              : "text-slate-300 hover:bg-slate-800"
-          }`}
+          className={`rounded-lg p-2 ${buttonClass}`}
         >
           <Settings size={18} />
         </button>
