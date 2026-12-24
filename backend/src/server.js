@@ -10,23 +10,32 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: (origin, callback) => {
+      // Allow requests without an Origin header (e.g. Postman).
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   }),
 );
 
 app.use(express.json());
 
-// Initialize Clerk authentication
 app.use(clerkMiddleware());
 
 app.use("/api/test", testRoutes);
-
 app.use("/api/boards", boardRoutes);
 
-// Public health endpoint
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -34,7 +43,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Protected user endpoint
 app.get("/api/me", (req, res) => {
   const { userId } = getAuth(req);
 
