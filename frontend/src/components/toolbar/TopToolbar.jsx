@@ -24,13 +24,13 @@ function TopToolbar({
   canUndo,
   canRedo,
   onExport,
+  onBack,
+  boardTitle = "Untitled Board",
   saveStatus = "Saved",
 }) {
   const isLight = theme === "light";
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
-  const [showSavedStatus, setShowSavedStatus] = useState(
-    saveStatus === "Saved",
-  );
+  const [showSavedStatus, setShowSavedStatus] = useState(false);
 
   useEffect(() => {
     if (saveStatus === "Saved") {
@@ -38,6 +38,7 @@ function TopToolbar({
         () => setShowSavedStatus(true),
         0,
       );
+
       const hideTimeoutId = window.setTimeout(
         () => setShowSavedStatus(false),
         2500,
@@ -50,6 +51,7 @@ function TopToolbar({
     }
 
     const hideTimeoutId = window.setTimeout(() => setShowSavedStatus(false), 0);
+
     return () => window.clearTimeout(hideTimeoutId);
   }, [saveStatus]);
 
@@ -66,27 +68,41 @@ function TopToolbar({
 
   return (
     <header
-      className={`z-30 flex h-16 shrink-0 items-center justify-between border-b px-5 ${
+      className={`z-30 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b px-4 py-2 md:px-5 ${
         isLight
           ? "border-slate-200 bg-white text-slate-900"
           : "border-slate-800 bg-[#080d1d] text-white"
       }`}
     >
-      <div className="flex items-center gap-4">
-        <button type="button" title="Back" className={buttonClass}>
-          <ArrowLeft size={20} />
+      {/* Back button and board identity */}
+      <div className="flex min-w-0 shrink-0 items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          title="Back to My Boards"
+          className={`flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition ${
+            isLight
+              ? "border-slate-200 hover:bg-slate-100"
+              : "border-slate-700 hover:bg-slate-800"
+          }`}
+        >
+          <ArrowLeft size={16} />
+          <span>My Boards</span>
         </button>
 
-        <div>
-          <h1 className="text-lg font-bold tracking-tight">Flow Pen</h1>
-          <p className="text-xs text-slate-500">Untitled Board</p>
+        <div className="min-w-0 border-l border-slate-700 pl-3">
+          <h1 className="text-base font-bold tracking-tight">Flow Pen</h1>
+          <p className="max-w-40 truncate text-xs text-slate-500">
+            {boardTitle}
+          </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      {/* Toolbar controls */}
+      <div className="flex min-w-0 items-center gap-2 md:gap-3">
         {shouldShowSaveStatus && (
           <span
-            className={`flex items-center gap-1.5 text-xs ${
+            className={`hidden items-center gap-1.5 text-xs sm:flex ${
               saveStatus === "Save failed"
                 ? "text-red-400"
                 : saveStatus === "Saving…"
@@ -105,6 +121,7 @@ function TopToolbar({
             ) : (
               <CheckCircle2 size={14} />
             )}
+
             {saveStatus === "Saving…"
               ? "Saving…"
               : saveStatus === "Save failed"
@@ -134,14 +151,14 @@ function TopToolbar({
         </button>
 
         <div
-          className={`flex rounded-lg p-1 ${
+          className={`flex shrink-0 rounded-lg p-1 ${
             isLight ? "bg-slate-100" : "bg-slate-900"
           }`}
         >
           <button
             type="button"
             onClick={() => setMode("sketch")}
-            className={`rounded-md px-3 py-1.5 text-xs ${
+            className={`rounded-md px-2 py-1.5 text-xs ${
               mode === "sketch"
                 ? "bg-violet-600 text-white"
                 : isLight
@@ -155,7 +172,7 @@ function TopToolbar({
           <button
             type="button"
             onClick={() => setMode("clean")}
-            className={`rounded-md px-3 py-1.5 text-xs ${
+            className={`rounded-md px-2 py-1.5 text-xs ${
               mode === "clean"
                 ? "bg-violet-600 text-white"
                 : isLight
@@ -171,13 +188,13 @@ function TopToolbar({
           type="button"
           onClick={() => setTheme(isLight ? "dark" : "light")}
           title={isLight ? "Switch to dark mode" : "Switch to light mode"}
-          className={`flex h-9 w-9 items-center justify-center rounded-lg ${buttonClass}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${buttonClass}`}
         >
           {isLight ? <Moon size={19} /> : <Sun size={19} />}
         </button>
 
         {/* Export menu */}
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             type="button"
             title="Export canvas"

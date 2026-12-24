@@ -1,7 +1,9 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import testRoutes from "./routes/test.routes.js";
 import { clerkMiddleware, getAuth } from "@clerk/express";
+import boardRoutes from "./routes/board.routes.js";
 
 dotenv.config();
 
@@ -19,6 +21,10 @@ app.use(express.json());
 
 // Initialize Clerk authentication
 app.use(clerkMiddleware());
+
+app.use("/api/test", testRoutes);
+
+app.use("/api/boards", boardRoutes);
 
 // Public health endpoint
 app.get("/api/health", (req, res) => {

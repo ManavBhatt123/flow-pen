@@ -842,14 +842,6 @@ function CanvasWorkspace({
         )}
       </ReactFlow>
 
-      <div className="pointer-events-none absolute left-5 top-5 z-10">
-        <p
-          className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}
-        >
-          Untitled Board
-        </p>
-      </div>
-
       <div className="pointer-events-none absolute bottom-5 left-5 z-10">
         <p
           className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}

@@ -10,25 +10,10 @@ import TopToolbar from "../components/toolbar/TopToolbar";
 import BottomToolbar from "../components/toolbar/BottomToolbar";
 import DrawingCanvas from "../components/canvas/DrawingCanvas";
 import PropertiesPanel from "../components/panels/PropertiesPanel";
+import { useAuth } from "@clerk/react";
 
 const HISTORY_LIMIT = 100;
 const HISTORY_DELAY = 250;
-const CANVAS_STORAGE_KEY = "flow-pen-canvas-v1";
-
-function getInitialCanvas() {
-  try {
-    const savedCanvas = localStorage.getItem(CANVAS_STORAGE_KEY);
-    if (!savedCanvas) return { nodes: [], edges: [] };
-
-    const parsedCanvas = JSON.parse(savedCanvas);
-    return {
-      nodes: Array.isArray(parsedCanvas.nodes) ? parsedCanvas.nodes : [],
-      edges: Array.isArray(parsedCanvas.edges) ? parsedCanvas.edges : [],
-    };
-  } catch {
-    return { nodes: [], edges: [] };
-  }
-}
 
 function getInitialTheme() {
   try {
@@ -68,12 +53,16 @@ function createSnapshot(nodes, edges) {
   return JSON.parse(JSON.stringify({ nodes: cleanNodes, edges: cleanEdges }));
 }
 
-function Editor() {
+function Editor({ board, onBack }) {
+  const { getToken } = useAuth();
   const [mode, setMode] = useState("clean");
   const [theme, setTheme] = useState(getInitialTheme);
   const [activeTool, setActiveTool] = useState("select");
   const [penColor, setPenColor] = useState("#a78bfa");
-  const [initialCanvas] = useState(getInitialCanvas);
+  const [initialCanvas] = useState(() => ({
+    nodes: Array.isArray(board?.nodes) ? board.nodes : [],
+    edges: Array.isArray(board?.edges) ? board.edges : [],
+  }));
   const [saveStatus, setSaveStatus] = useState("Saved");
   const latestCanvasRef = useRef(initialCanvas);
 
@@ -121,72 +110,62 @@ function Editor() {
 
   const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId) || null;
 
-  // Keep the latest canvas available for a final synchronous save on page exit.
-  // Updating the ref in an effect avoids writing to refs during render.
+  // Keep the latest canvas available for save operations.
   useEffect(() => {
     latestCanvasRef.current = { nodes, edges };
   }, [nodes, edges]);
 
-  // Automatically save the editable canvas locally after changes settle.
+  // Save this board to the authenticated user's database after editing pauses.
   useEffect(() => {
-    const statusTimeoutId = window.setTimeout(() => {
-      setSaveStatus("Saving…");
-    }, 0);
+    let cancelled = false;
 
-    const timeoutId = window.setTimeout(() => {
+    const timeoutId = window.setTimeout(async () => {
       try {
+        setSaveStatus("Saving…");
+        const token = await getToken();
+        if (!token)
+          throw new Error("Your session has expired. Please sign in again.");
+
         const cleanNodes = nodes.map((node) => ({
           ...node,
           selected: false,
           dragging: false,
         }));
-        const cleanEdges = edges.map((edge) => ({
-          ...edge,
-          selected: false,
-        }));
+        const cleanEdges = edges.map((edge) => ({ ...edge, selected: false }));
 
-        localStorage.setItem(
-          CANVAS_STORAGE_KEY,
-          JSON.stringify({ nodes: cleanNodes, edges: cleanEdges }),
+        const response = await fetch(
+          `http://localhost:5000/api/boards/${board.id}`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              title: board.title,
+              nodes: cleanNodes,
+              edges: cleanEdges,
+            }),
+          },
         );
-        setSaveStatus("Saved");
+
+        const result = await response.json();
+        if (!response.ok)
+          throw new Error(result.message || "Could not save this board.");
+        if (!cancelled) setSaveStatus("Saved");
       } catch (error) {
-        console.error("Flow Pen autosave failed:", error);
-        setSaveStatus("Save failed");
+        if (!cancelled) {
+          console.error("Flow Pen cloud save failed:", error);
+          setSaveStatus("Save failed");
+        }
       }
-    }, 400);
+    }, 700);
 
     return () => {
-      window.clearTimeout(statusTimeoutId);
+      cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [nodes, edges]);
-
-  // Save immediately if the tab is closed or refreshed before the debounce finishes.
-  useEffect(() => {
-    const saveBeforeExit = () => {
-      try {
-        const { nodes: currentNodes, edges: currentEdges } =
-          latestCanvasRef.current;
-        localStorage.setItem(
-          CANVAS_STORAGE_KEY,
-          JSON.stringify({
-            nodes: currentNodes.map((node) => ({
-              ...node,
-              selected: false,
-              dragging: false,
-            })),
-            edges: currentEdges.map((edge) => ({ ...edge, selected: false })),
-          }),
-        );
-      } catch (error) {
-        console.error("Flow Pen final save failed:", error);
-      }
-    };
-
-    window.addEventListener("pagehide", saveBeforeExit);
-    return () => window.removeEventListener("pagehide", saveBeforeExit);
-  }, []);
+  }, [nodes, edges, board.id, board.title, getToken]);
 
   // Add a completed snapshot to history.
   const commitSnapshot = useCallback((snapshot) => {
@@ -666,7 +645,7 @@ function Editor() {
 
   return (
     <div
-      className={`flex h-screen w-full flex-col overflow-hidden ${
+      className={`relative flex h-screen w-full flex-col overflow-hidden ${
         theme === "light"
           ? "bg-slate-100 text-slate-900"
           : "bg-[#080d1d] text-white"
@@ -682,6 +661,8 @@ function Editor() {
         canUndo={canUndo}
         canRedo={canRedo}
         onExport={handleExport}
+        onBack={onBack}
+        boardTitle={board?.title || "Untitled Board"}
         saveStatus={saveStatus}
       />
 
