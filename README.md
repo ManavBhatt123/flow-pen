@@ -28,7 +28,7 @@ The application is built as a full-stack web application with a React frontend, 
 
 ## Live Application
 
-**Production:** https://flow-pen-git-main-manav2005bhatts-projects.vercel.app/
+**Production:** https://flow-pen.vercel.app
 
 **Repository:** https://github.com/ManavBhatt123/flow-pen
 
