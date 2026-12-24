@@ -9,7 +9,7 @@ import {
 
 import Editor from "./pages/Editor";
 
-const API_URL =  import.meta.env.VITE_API_URL;
+const API_URL = "https://flow-pen.onrender.com/api";;
 
 function BoardsDashboard({ onSelectBoard }) {
   const { getToken } = useAuth();
