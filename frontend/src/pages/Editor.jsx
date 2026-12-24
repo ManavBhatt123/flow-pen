@@ -14,6 +14,10 @@ import { useAuth } from "@clerk/react";
 
 const HISTORY_LIMIT = 100;
 const HISTORY_DELAY = 250;
+const API_URL =
+  (import.meta.env.VITE_API_URL || "https://flow-pen.onrender.com")
+    .replace(/\/+$/, "")
+    .replace(/\/api$/, "") + "/api";
 
 function getInitialTheme() {
   try {
@@ -133,21 +137,18 @@ function Editor({ board, onBack }) {
         }));
         const cleanEdges = edges.map((edge) => ({ ...edge, selected: false }));
 
-        const response = await fetch(
-          `http://localhost:5000/api/boards/${board.id}`,
-          {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              title: board.title,
-              nodes: cleanNodes,
-              edges: cleanEdges,
-            }),
+        const response = await fetch(`${API_URL}/boards/${board.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
-        );
+          body: JSON.stringify({
+            title: board.title,
+            nodes: cleanNodes,
+            edges: cleanEdges,
+          }),
+        });
 
         const result = await response.json();
         if (!response.ok)
